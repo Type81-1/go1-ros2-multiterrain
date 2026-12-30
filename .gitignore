@@ -1,0 +1,11 @@
+*.so
+*.log
+*.world
+sim.urdf
+__pycache__/
+*.pyc
+/pose.csv
+/joints.txt
+/*/pose.csv
+/*/feet.csv
+/*/joints.txt
