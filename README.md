@@ -2,7 +2,9 @@
 
 在 ROS 2 Humble 和 Gazebo Classic 11 中，宇树 Go1 从平地起步，爬上 8° 斜坡，经过 78 cm 的过渡平台，再连续登上四级 2.5 cm 台阶，最后停在绿色平台。
 
-![Go1 多地形仿真场景](combined/preview.png)
+![Go1 在 Gazebo 中从平地出发，爬过斜坡和四级台阶，在绿色平台停稳](combined/go1-demo.gif)
+
+[查看仿真动图](combined/go1-demo.gif) · [静态场景图](combined/preview.png) · [实测轨迹](combined/course.png)
 
 ## 运行演示
 
