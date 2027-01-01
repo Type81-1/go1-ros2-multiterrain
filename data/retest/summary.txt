@@ -1,0 +1,8 @@
+flat      t=10.65s x=0.7847m |y|max=1.33cm roll=1.82deg pitch=0.97deg stand=0.693mm stop=0.237mm
+PASS flat/pose.csv 12 joints
+slope     t=12.85s x=1.7289m |y|max=2.19cm roll=3.32deg pitch=11.86deg stand=0.878mm stop=0.350mm
+PASS slope/pose.csv 12 joints
+stairs    t=13.60s x=1.7278m |y|max=3.26cm roll=6.69deg pitch=11.67deg stand=0.662mm stop=0.171mm
+PASS stairs/pose.csv 12 joints
+combined  t=21.45s x=3.4092m |y|max=3.26cm roll=6.69deg pitch=11.67deg stand=0.662mm stop=0.030mm
+PASS combined/pose.csv 12 joints

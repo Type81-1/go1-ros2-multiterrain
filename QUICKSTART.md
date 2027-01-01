@@ -1,34 +1,53 @@
-# 课题 1　基于 ROS 的四足机器人多地形运动实践
+# 运行指南
 
-先看 combined/preview.png 场景图和 combined/course.png 实测曲线。完整演示从平地起步，通过 8° 坡道、过渡平台和四级 2.5 cm 台阶，最后在绿色平台停稳。
+从仓库根目录执行命令。源码在 Go1，批测和演示脚本在 Go1-ros-test，实验记录在 data。请保留这三个目录的相对位置。建议使用英文、无空格路径。
 
-## 快速启动
+## 仿真环境
 
-完整解压到英文且无空格的路径，例如 C:\Go1Demo\Go1。保留整个目录结构。Windows 用户在包含 go1.urdf 的文件夹打开 PowerShell，使用装有 ROS 的 WSL 2 Ubuntu 22.04 执行以下命令。
+Ubuntu 22.04、ROS 2 Humble、Gazebo Classic 11、C++17 和 Python 3。Windows 可用 WSL 2，图形演示需 WSLg。已配置 ROS 软件源时，可按需安装以下依赖。
 
-    wsl.exe -d Ubuntu-22.04 -- bash combined/run.sh gui
+~~~bash
+sudo apt update
+sudo apt install build-essential pkg-config python3 gazebo libgazebo-dev ros-humble-desktop ros-humble-gazebo-ros-pkgs
+~~~
 
-Ubuntu 用户在同一目录的终端执行以下任一命令，每次运行一个场景。
+## 先登阶再上坡
 
-    bash combined/run.sh gui
-    bash run.sh gui
-    bash slope/run.sh gui
-    bash stairs/run.sh gui
+~~~bash
+bash Go1-ros-test/demo.sh
+~~~
 
-依次为组合、平地、斜坡、台阶。首次运行自动编译，请等待加载完成，点击 Gazebo 左下角播放。关闭窗口后可重新启动。省略 gui 可无窗口测试，组合场景结束时应显示 PASS。没有图形桌面也可以先运行无窗口测试。
+按空格开始慢速演示，终端输出状态、仿真时间和机身位置。若图形驱动不兼容，可用 GO1_RENDER=software bash Go1-ros-test/demo.sh。关闭窗口后再启动下一次，避免占用同一端口。
 
-## 环境
+下面的命令分别运行四个场景测试和一次延迟起步对照。单场脚本在场景目录写入数据，再次运行会覆盖上次输出。需要保留记录时先复制结果或使用批测。
 
-Ubuntu 22.04，ROS 2 Humble，Gazebo Classic 11，Python 3，C++17。WSL 图形演示需要 WSLg。请先配置 ROS 2 Humble 和软件源。已配置 ROS 软件源的同学如缺少依赖，可以在 Ubuntu 运行
+~~~bash
+bash Go1/run.sh
+bash Go1/slope/run.sh
+bash Go1/stairs/run.sh
+bash Go1/combined/run.sh
+GO1_STAND_SEC=3 bash Go1/combined/run.sh
+~~~
 
-    sudo apt update
-    sudo apt install build-essential pkg-config python3 gazebo libgazebo-dev ros-humble-desktop ros-humble-gazebo-ros-pkgs
+## 四场景批测
 
-检查 /opt/ros/humble/setup.bash 和 /usr/share/gazebo/setup.sh 是否存在。若 WSL 发行版名称不同，用 wsl.exe -l -v 查看并替换命令中的名称。图形模式使用软件渲染，速度可能慢于实际时间。遇到启动问题查看当前场景下的 server.log 和 client.log。
+~~~bash
+bash Go1-ros-test/run_all.sh
+~~~
 
-## 文件与数据
+输出保存在 Go1-ros-test 下带时间戳的 results-* 目录。若启动失败且已经有位姿但缺少关节消息，批测会保留第一次记录并重跑该场景一次。可检查场景下的 run.log、server.log 和 exit-code.txt。
 
-- go1.urdf 和 meshes 为宇树 Go1 模型，来源 https://github.com/unitreerobotics/unitree_ros/tree/master/robots/go1_description 。prepare.py 转换模型并生成平地场景。
-- go1.cc 为平地控制器。其他场景目录中的 terrain.py 生成地形，.cc 文件实现控制器，README.md 说明参数。ROS 2 发布 /joint_states，Gazebo 插件驱动关节。
-- flat-test1.csv 和 flat-test2.csv 为平地记录。其余场景各有两次复测存档。组合场景可执行 python3 combined/verify.py combined/run17 复核。重绘图表需在 combined 目录执行 python plot.py，另需 NumPy、Matplotlib 和微软雅黑字体。
-- 此项目用于已知地形的仿真教学，步态切换时机预设，姿态反馈依赖仿真真值。请勿直接用于真机。没有打包操作系统、ROS、Gazebo 或个人配置。
+## 离线核验
+
+下面的命令只依赖 Python 3 标准库，无需启动 Gazebo。
+
+~~~bash
+python3 Go1-ros-test/verify_all.py data/batch
+python3 Go1-ros-test/verify_all.py data/retest
+python3 Go1/combined/verify.py data/fsm/standard
+python3 Go1/combined/verify.py data/fsm/delayed
+~~~
+
+组合场景的 pose.csv、feet.csv 和 states.csv 分别记录机身位姿、足端位置和状态事件。重新绘图还需要 NumPy、Matplotlib 和中文字体。进入 Go1/combined 后运行 python3 plot.py 可绘制本次仿真轨迹。
+
+[返回项目首页](README.md)

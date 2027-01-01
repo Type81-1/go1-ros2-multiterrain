@@ -4,11 +4,9 @@
 sim.urdf
 __pycache__/
 *.pyc
-/pose.csv
-/joints.txt
-/*/pose.csv
-/*/feet.csv
-/*/joints.txt
-
-/validation/results-*/
-/validation/demo-*/
+/Go1/**/pose.csv
+/Go1/**/feet.csv
+/Go1/**/states.csv
+/Go1/**/joints.txt
+/Go1-ros-test/results-*/
+/Go1-ros-test/demo-*/

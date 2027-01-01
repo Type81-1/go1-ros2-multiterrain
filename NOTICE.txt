@@ -1,0 +1,6 @@
+Go1 ROS 2 multiterrain source reference
+https://github.com/Type81-1/go1-ros2-multiterrain
+936b3e31ba35a3116059c8d8911afe8ae661ed29
+Go1 URDF and meshes: Unitree Robotics
+https://github.com/unitreerobotics/unitree_ros/tree/master/robots/go1_description
+See Go1/UNITREE-LICENSE.txt for model terms. Check separate code permissions before public redistribution.

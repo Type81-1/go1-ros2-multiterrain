@@ -1,59 +1,59 @@
 # Go1 四足机器人多地形运动仿真
 
-在 ROS 2 Humble 和 Gazebo Classic 11 中，宇树 Go1 从平地起步，爬上 8° 斜坡，经过 78 cm 的过渡平台，再连续登上四级 2.5 cm 台阶，最后停在绿色平台。
+Go1 从平地起步，先登上四级台阶，在箭头平台上调整步态，再爬过 8° 斜坡，越过格纹线后停稳。全程累计爬升 **22.65 cm**。
 
-![Go1 在 Gazebo 中从平地出发，爬过斜坡和四级台阶，在绿色平台停稳](combined/go1-demo.gif)
+![Gazebo 实录：Go1 先登阶、再上坡并停车](images/go1-stairs-ramp.gif)
 
-[查看仿真动图](combined/go1-demo.gif) · [静态场景图](combined/preview.png) · [实测轨迹](combined/course.png)
+Gazebo Classic 11 实录 · 20 帧/秒 · ROS 2 Humble · [运行指南](QUICKSTART.md)
 
 ## 运行演示
 
-适用于 Ubuntu 22.04 或带 WSLg 的 WSL 2。请先按[环境配置与启动说明](QUICKSTART.md)安装 ROS 2 Humble、Gazebo Classic 11 和编译依赖。建议将仓库放在不含空格的英文路径下。
+在装有 ROS 2 Humble 和 Gazebo Classic 11 的 Ubuntu 22.04 中，从仓库根目录运行以下命令。首次启动会编译插件。窗口打开后按空格开始，关闭窗口结束演示。
 
-```bash
-git clone https://github.com/Type81-1/go1-ros2-multiterrain.git
-cd go1-ros2-multiterrain
-bash combined/run.sh gui
-```
+~~~bash
+bash Go1-ros-test/demo.sh
+~~~
 
-首次启动会编译 C++ 插件。场景加载完毕后，点击 Gazebo 左下角的播放按钮。运行前请先关闭上一次演示。省略 `gui` 可执行无窗口测试。
+无图形界面时，运行以下命令完成组合路线仿真并检查结果。
 
-| 场景 | 启动命令 | 控制器 |
+~~~bash
+bash Go1/combined/run.sh
+~~~
+
+## 在哪里切换步态
+
+[控制器](Go1/combined/combined.cc) 读取 Gazebo 世界坐标系中的机身中心 X。前足在机身前方，所以控制器会提前准备登阶和爬坡。下表将地形边界和[状态触发位置](Go1/combined/route.sh)分开列出。
+
+| 路段 | 地形范围 X（m） | 控制动作 |
 | --- | --- | --- |
-| 平地起步、前进和停止 | `bash run.sh gui` | [go1.cc](go1.cc) |
-| [斜坡](slope/) | `bash slope/run.sh gui` | [slope.cc](slope/slope.cc) |
-| [连续台阶](stairs/) | `bash stairs/run.sh gui` | [stairs.cc](stairs/stairs.cc) |
-| [组合路线](combined/) | `bash combined/run.sh gui` | [combined.cc](combined/combined.cc) |
+| 起步与登阶 | 台阶 0.35～1.43 | 站立 2 s 后起步，X 达到 0.08 m 进入登阶状态。步频 3.6 Hz，抬腿 36 mm |
+| 平台 | 1.43～1.94 | 在 1.45～1.70 m 内逐步降低步频和抬腿高度，短暂后摆时保留过渡进度 |
+| 上坡 | 1.94～2.84 | 从 1.70 m 开始使用 3 Hz、26 mm 的爬坡步态 |
+| 停车 | 2.84～4.14 | 3.080 m 进入终点区，3.405 m 触发停车，维持关节反馈 |
 
-## 控制方法与实测结果
+每级台阶高 2.5 cm、进深 27 cm。斜坡水平投影长 0.90 m，抬升约 12.65 cm。状态机适用于沿 X 轴单向前进的已知路线。调整[地形尺寸](Go1/combined/terrain.py)时，需要同步修改触发阈值和校验条件。
 
-控制器以对角步态规划足端轨迹，通过逆运动学求取关节目标角，再向 12 个关节施加限幅 PD 力矩。在过渡平台上，步频由 3 Hz 连续调整至 3.6 Hz，抬脚高度指令从 26 mm 增至 40 mm。ROS 2 通过 `/joint_states` 发布关节状态。
+## 四场景实验
 
-两次存档仿真均通过组合路线。水平位移约 3.41 m，累计爬升 22.65 cm，最大侧偏 4.39 cm，终点偏离中线约 0.75 cm。以下命令直接复核存档，无需启动 Gazebo。
+| 场景 | 末帧 X（m） | 最大侧偏（cm） | 最大横滚 | 最大俯仰 |
+| --- | ---: | ---: | ---: | ---: |
+| 平地 | 0.7847 | 1.33 | 1.82° | 0.97° |
+| 斜坡 | 1.7289 | 2.19 | 3.32° | 11.86° |
+| 台阶 | 1.7278 | 3.26 | 6.69° | 11.67° |
+| 组合 | 3.4092 | 3.26 | 6.69° | 11.67° |
 
-```bash
-python3 combined/verify.py combined/run17
-python3 combined/verify.py combined/run43
-```
+[主实验](data/batch/summary.txt)和[独立复测](data/retest/summary.txt)均通过四场景检查。组合实验的横滚和俯仰峰值均出现在登阶段。主实验从触发停车到停稳又向前移动约 4.2 mm，末尾 2 s 的最大水平漂移为 0.010 mm。
 
-![机身高度与横向偏移曲线](combined/course.png)
+![组合路线机身高度和横向偏移](images/course.png)
 
-本项目用于固定路线的仿真实验。控制器使用 Gazebo 位姿真值和预设切换时间，未验证未知地形或真机部署。详见[实验设置与判定方法](combined/README.md)。
+### 晚起步一秒会怎样？
 
-## 四场景复测与慢速演示
+将初始站立从 2 s 延长到 3 s，[标准组](data/fsm/standard/states.csv)和[延迟组](data/fsm/delayed/states.csv)分别在 16.64575 s 和 17.45850 s 触发停车，触发位置均约为 3.40502 m。两组最终停在 3.4092 m 和 3.4028 m，相差约 6.4 mm。
 
-[复测说明与结果](validation/) 包含两轮 VirtualBox 实测数据、四个阶段的 Gazebo 截图，以及批量测试和慢速演示脚本。以下命令在仓库根目录执行。
+![两种起步时间下的状态切换位置](data/fsm/comparison.png)
 
-```bash
-# 离线核验两轮存档，只需 Python 3.8+
-python3 validation/verify_all.py validation/vm-run
-python3 validation/verify_all.py validation/vm-repeat
-
-# 配置好 ROS 2 与 Gazebo 后，任选一种方式运行
-bash validation/run_all.sh    # 顺序运行四种地形，保存数据并检查
-bash validation/demo.sh       # 以不超过 0.4 倍实时速度演示组合路线
-```
+[校验脚本](Go1-ros-test/verify_all.py)检查姿态、漂移、轨迹采样、足端落点和状态顺序。足端靠近地表只能说明位置符合要求，不能直接判断承重或打滑。每次批测保存一帧关节消息，用于核对 12 个关节的数据完整性。
 
 ## 模型来源
 
-Go1 的 URDF 和网格来自 [Unitree Robotics / unitree_ros](https://github.com/unitreerobotics/unitree_ros/tree/master/robots/go1_description)，随附[原始 BSD 3-Clause 许可证](UNITREE-LICENSE.txt)。
+Go1 的 URDF 和网格来自 [Unitree Robotics](https://github.com/unitreerobotics/unitree_ros/tree/master/robots/go1_description)，模型使用条款见 [BSD 3-Clause 许可](Go1/UNITREE-LICENSE.txt)和[来源说明](NOTICE.txt)。
