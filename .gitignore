@@ -9,3 +9,6 @@ __pycache__/
 /*/pose.csv
 /*/feet.csv
 /*/joints.txt
+
+/validation/results-*/
+/validation/demo-*/

@@ -21,7 +21,21 @@ trap 'kill -INT "$server" 2>/dev/null || true; sleep 1; kill -KILL "$server" 2>/
 if [[ "$1" == gui ]]; then
   LIBGL_ALWAYS_SOFTWARE=1 gzclient --verbose > client.log 2>&1
 else
-  timeout 45 ros2 topic echo /joint_states sensor_msgs/msg/JointState --once --no-daemon > joints.txt
+  # Wait for this run's first pose before subscribing on a cold start.
+  : > joints.txt
+  for i in {1..300}; do
+    kill -0 "$server" 2>/dev/null || { tail server.log; exit 1; }
+    if [[ $(wc -l < pose.csv) -gt 1 ]]; then break; fi
+    sleep .1
+  done
+  if [[ $(wc -l < pose.csv) -le 1 ]]; then echo "No simulation poses" >&2; exit 1; fi
+  for attempt in 1 2; do
+    if timeout 20 ros2 topic echo /joint_states sensor_msgs/msg/JointState --once --no-daemon > joints.txt && [[ -s joints.txt ]]; then
+      break
+    fi
+    echo "Failed to capture /joint_states (attempt $attempt)" >&2
+    if [[ $attempt == 2 ]]; then exit 1; fi
+  done
   for i in {1..700}; do
     if [[ $(wc -l < pose.csv) -gt 425 ]]; then break; fi
     sleep .2

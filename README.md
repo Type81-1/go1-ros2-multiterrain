@@ -40,6 +40,20 @@ python3 combined/verify.py combined/run43
 
 本项目用于固定路线的仿真实验。控制器使用 Gazebo 位姿真值和预设切换时间，未验证未知地形或真机部署。详见[实验设置与判定方法](combined/README.md)。
 
+## 四场景复测与慢速演示
+
+[复测说明与结果](validation/) 包含两轮 VirtualBox 实测数据、四个阶段的 Gazebo 截图，以及批量测试和慢速演示脚本。以下命令在仓库根目录执行。
+
+```bash
+# 离线核验两轮存档，只需 Python 3.8+
+python3 validation/verify_all.py validation/vm-run
+python3 validation/verify_all.py validation/vm-repeat
+
+# 配置好 ROS 2 与 Gazebo 后，任选一种方式运行
+bash validation/run_all.sh    # 顺序运行四种地形，保存数据并检查
+bash validation/demo.sh       # 以不超过 0.4 倍实时速度演示组合路线
+```
+
 ## 模型来源
 
 Go1 的 URDF 和网格来自 [Unitree Robotics / unitree_ros](https://github.com/unitreerobotics/unitree_ros/tree/master/robots/go1_description)，随附[原始 BSD 3-Clause 许可证](UNITREE-LICENSE.txt)。
